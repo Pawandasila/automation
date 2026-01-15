@@ -1,0 +1,1 @@
+Error: Error: The server does not support SSL connections
