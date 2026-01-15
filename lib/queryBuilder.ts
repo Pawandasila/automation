@@ -22,9 +22,6 @@ interface BuildResult {
   error?: string;
 }
 
-/**
- * Validates that no SQL injection patterns exist in string values
- */
 function sanitizeStringValue(value: string): string {
   let sanitized = value
     .replace(/--/g, "")
@@ -34,11 +31,6 @@ function sanitizeStringValue(value: string): string {
   return sanitized;
 }
 
-/**
- * Build a safe, parameterized SQL query from a QueryPlan
- * @param plan - The structured query plan from AI
- * @returns SQL string and parameters, or error
- */
 export function buildQuery(plan: QueryPlan): BuildResult {
   const params: unknown[] = [];
   let paramIndex = 1;
@@ -93,7 +85,6 @@ export function buildQuery(plan: QueryPlan): BuildResult {
 
   let fromClause = "FROM people p";
 
-  // Check if we need to join event tables (ea/e)
   const eventRelatedCols = [
     "company_at_event",
     "role_at_event",
@@ -111,6 +102,7 @@ export function buildQuery(plan: QueryPlan): BuildResult {
     plan.filters.event_name ||
     plan.filters.company_contains ||
     plan.filters.role_contains ||
+    plan.filters.is_founder === true ||
     plan.select.some((c) => eventRelatedCols.includes(c)) ||
     (plan.group_by && eventRelatedCols.includes(plan.group_by)) ||
     (plan.order_by && eventRelatedCols.includes(plan.order_by));
@@ -121,7 +113,6 @@ export function buildQuery(plan: QueryPlan): BuildResult {
       INNER JOIN events e ON ea.event_id = e.id`;
   }
 
-  // Check if we need to join latest status table (lps)
   const lpsRelatedCols = [
     "current_company",
     "role_title",
@@ -183,7 +174,7 @@ export function buildQuery(plan: QueryPlan): BuildResult {
   }
 
   if (plan.filters.is_founder === true) {
-    whereClauses.push(`'founder' = ANY(p.tags)`);
+    whereClauses.push(`ea.role_at_event ILIKE '%founder%'`);
   }
 
   if (
